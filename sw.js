@@ -1,4 +1,4 @@
-const CACHE_NAME = 'repertorio-cifras-partituras-v1';
+const CACHE_NAME = 'repertorio-cifras-partituras-v2';
 const FILES_TO_CACHE = [
   './',
   './index.html',
