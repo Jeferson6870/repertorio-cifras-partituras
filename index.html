@@ -1388,5 +1388,88 @@
           .catch((err) => console.log('Erro no Service Worker:', err));
       });
     }
-  </script></body>
+  </script>
+<!-- INÍCIO DO SISTEMA DE SALVAMENTO PERMANENTE -->
+<script>
+(function() {
+  // 1. Pede ao Android para nunca apagar os dados do app
+  if (navigator.storage && navigator.storage.persist) {
+    navigator.storage.persist();
+  }
+
+  // 2. Função que reduz o peso da imagem do logo para caber sem erro
+  function comprimirESalvarLogo(arquivo, imgElemento) {
+    const leitor = new FileReader();
+    leitor.onload = function(evento) {
+      const img = new Image();
+      img.onload = function() {
+        const canvas = document.createElement('canvas');
+        const MAX_LARGURA = 400; // Tamanho ideal para logo leve
+        let largura = img.width;
+        let altura = img.height;
+
+        if (largura > MAX_LARGURA) {
+          altura = Math.round((altura * MAX_LARGURA) / largura);
+          largura = MAX_LARGURA;
+        }
+
+        canvas.width = largura;
+        canvas.height = altura;
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(img, 0, 0, largura, altura);
+
+        // Converte para imagem leve (PNG) e salva na memória permanente
+        const imagemLeve = canvas.toDataURL('image/png', 0.85);
+        try {
+          localStorage.setItem('app_logo_definitivo', imagemLeve);
+          if (imgElemento) {
+            imgElemento.src = imagemLeve;
+            imgElemento.style.display = 'block';
+          }
+          alert('Logo salvo permanentemente no tablet!');
+        } catch (e) {
+          alert('Erro ao salvar: memória do navegador cheia.');
+        }
+      };
+      img.src = evento.target.result;
+    };
+    leitor.readAsDataURL(arquivo);
+  }
+
+  // 3. Restaura o logo assim que o app abre
+  window.addEventListener('DOMContentLoaded', function() {
+    const logoSalvo = localStorage.getItem('app_logo_definitivo');
+    const todasImagens = document.querySelectorAll('img');
+    
+    // Procura a imagem do logo na tela e aplica o que estava salvo
+    if (logoSalvo && todasImagens.length > 0) {
+      const imgLogo = document.getElementById('logo') || 
+                      document.getElementById('app-logo') || 
+                      document.querySelector('header img') || 
+                      todasImagens[0];
+      if (imgLogo) {
+        imgLogo.src = logoSalvo;
+        imgLogo.style.display = 'block';
+      }
+    }
+
+    // 4. Intercepta qualquer botão de escolher foto/logo para salvar automaticamente
+    const inputsArquivo = document.querySelectorAll('input[type="file"]');
+    inputsArquivo.forEach(function(input) {
+      input.addEventListener('change', function(e) {
+        const arquivo = e.target.files[0];
+        if (arquivo && arquivo.type.startsWith('image/')) {
+          const imgLogo = document.getElementById('logo') || 
+                          document.getElementById('app-logo') || 
+                          document.querySelector('header img') || 
+                          document.querySelector('img');
+          comprimirESalvarLogo(arquivo, imgLogo);
+        }
+      });
+    });
+  });
+})();
+</script>
+<!-- FIM DO SISTEMA DE SALVAMENTO PERMANENTE -->
+</body>
 </html>
